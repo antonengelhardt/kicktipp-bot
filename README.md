@@ -47,8 +47,11 @@ or deploy with Kubernetes.
 
 | Variable                       | Description                                                          | Example                                                           | Required |
 | ------------------------------ | -------------------------------------------------------------------- | ----------------------------------------------------------------- | -------- |
-| `KICKTIPP_EMAIL`               | Your Kicktipp email                                                  | `email@example.com`                                               | Yes      |
-| `KICKTIPP_PASSWORD`            | Your Kicktipp password                                               | `password`                                                        | Yes      |
+| `KICKTIPP_LOGIN_COOKIE`        | Value of the `login` cookie of a browser session, see [Login](#login) | `AbC123...`                                                       | Yes, or email and password |
+| `KICKTIPP_EMAIL`               | Your Kicktipp email, used if no login cookie works                   | `email@example.com`                                               | Yes, or login cookie |
+| `KICKTIPP_PASSWORD`            | Your Kicktipp password, used if no login cookie works                | `password`                                                        | Yes, or login cookie |
+| `KICKTIPP_SESSION_FILE`        | JSON file that keeps the latest login cookie between runs            | `/data/session.json`                                              | No       |
+| `KICKTIPP_TURNSTILE_TIMEOUT`   | Seconds to wait for the Turnstile check on the login form            | `30`                                                              | No       |
 | `KICKTIPP_NAME_OF_COMPETITION` | The name of the competition you want to tip for                      | `mycoolfriendgroup`                                               | Yes      |
 | `KICKTIPP_HOURS_UNTIL_GAME`    | The script will tip games which start in the next x hours            | `24`                                                              | No       |
 | `KICKTIPP_RUN_EVERY_X_MINUTES` | The script will run every x minutes                                  | `60`                                                              | No       |
@@ -63,6 +66,25 @@ or deploy with Kubernetes.
 | `SENTRY_DSN`                   | The Sentry DSN for error reporting.                                  | `https://your-sentry-dsn.com`                                     | No       |
 | `SENTRY_ENVIRONMENT`           | The Sentry environment for error reporting.                          | `production`                                                      | No       |
 | `TZ`                           | The timezone for the container.                                      | `Europe/Berlin`                                                   | No       |
+
+## Login
+
+Kicktipp protects its login form with a Cloudflare Turnstile check. A headless
+browser usually does not pass it, so the bot logs in like this:
+
+1. With the login cookie stored in `KICKTIPP_SESSION_FILE`, if set.
+2. With the login cookie from `KICKTIPP_LOGIN_COOKIE`.
+3. With email and password through the login form. The bot waits up to
+   `KICKTIPP_TURNSTILE_TIMEOUT` seconds for the Turnstile check and gives up
+   with a clear error if it does not pass.
+
+To get the login cookie, log in to kicktipp.de in your browser, open the
+developer tools (Application/Storage -> Cookies -> `https://www.kicktipp.de`)
+and copy the value of the cookie `login`. `login=<value>` works too.
+
+With `KICKTIPP_SESSION_FILE` on a volume, the bot saves the cookie after every
+successful login, so a refreshed cookie survives restarts. Once Kicktipp
+rejects the stored and the configured cookie, set a new `KICKTIPP_LOGIN_COOKIE`.
 
 ## Sentry
 
