@@ -18,6 +18,18 @@ class Config:
     NAME_OF_COMPETITION: Optional[str] = os.getenv(
         "KICKTIPP_NAME_OF_COMPETITION")
 
+    # Login without the form: value of the "login" cookie from a browser
+    # session. Kicktipp protects the login form with Cloudflare Turnstile,
+    # which a headless browser usually cannot pass.
+    LOGIN_COOKIE: Optional[str] = os.getenv("KICKTIPP_LOGIN_COOKIE")
+    # Optional JSON file that keeps the latest login cookie between runs.
+    SESSION_FILE: Optional[str] = os.getenv("KICKTIPP_SESSION_FILE")
+    # Seconds to wait for the Turnstile check on the login form.
+    TURNSTILE_TIMEOUT: int = int(os.getenv("KICKTIPP_TURNSTILE_TIMEOUT", "30"))
+    # Seconds to wait for the redirect after submitting the login form.
+    LOGIN_REDIRECT_TIMEOUT: int = int(
+        os.getenv("KICKTIPP_LOGIN_REDIRECT_TIMEOUT", "15"))
+
     # Optional environment variables with defaults
     RUN_EVERY_X_MINUTES: Optional[int] = int(
         os.getenv("KICKTIPP_RUN_EVERY_X_MINUTES", "60"))
@@ -40,10 +52,14 @@ class Config:
     GROUP_NOTIFICATIONS: bool = os.getenv("GROUP_NOTIFICATIONS", "false").lower() == "true"
 
     @classmethod
+    def has_credentials(cls) -> bool:
+        """Return True if a login cookie or email and password are set."""
+        return bool(cls.LOGIN_COOKIE) or bool(cls.EMAIL and cls.PASSWORD)
+
+    @classmethod
     def validate_required_config(cls) -> bool:
         """Validate that all required configuration is present."""
-        required_vars = [cls.EMAIL, cls.PASSWORD, cls.NAME_OF_COMPETITION]
-        return all(var is not None for var in required_vars)
+        return cls.NAME_OF_COMPETITION is not None and cls.has_credentials()
 
     @classmethod
     def get_tipp_url(cls) -> str:

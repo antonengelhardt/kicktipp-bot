@@ -131,8 +131,9 @@ def main() -> None:
 
     # Validate configuration
     if not Config.validate_required_config():
-        logger.error("Missing required configuration. Please set KICKTIPP_EMAIL, "
-                     "KICKTIPP_PASSWORD and KICKTIPP_NAME_OF_COMPETITION environment variables")
+        logger.error("Missing required configuration. Please set "
+                     "KICKTIPP_NAME_OF_COMPETITION and either KICKTIPP_LOGIN_COOKIE "
+                     "or KICKTIPP_EMAIL and KICKTIPP_PASSWORD environment variables")
         sys.exit(1)
 
     logger.info("Kicktipp Bot starting...")
